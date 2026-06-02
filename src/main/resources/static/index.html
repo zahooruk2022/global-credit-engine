@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Credit Scoring Engine | Tanzu Data Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --tanzu-blue: #1E3A5F;
+            --tanzu-teal: #00C7B7;
+            --tanzu-light: #F4F7FA;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--tanzu-light) 0%, #E8EEF4 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .navbar {
+            background: linear-gradient(90deg, var(--tanzu-blue) 0%, #2D4A6F 100%);
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-header {
+            background: linear-gradient(90deg, var(--tanzu-blue) 0%, #2D4A6F 100%);
+            color: white;
+            border-radius: 16px 16px 0 0 !important;
+            font-weight: 600;
+            padding: 1rem 1.5rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--tanzu-blue);
+            line-height: 1.2;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 0.25rem;
+        }
+
+        .btn-tanzu {
+            background: linear-gradient(135deg, var(--tanzu-teal) 0%, #00A89D 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            transition: all 0.2s;
+        }
+
+        .btn-tanzu:hover {
+            background: linear-gradient(135deg, #00B5A5 0%, #009688 100%);
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(0, 199, 183, 0.4);
+        }
+
+        .btn-latency {
+            background: linear-gradient(135deg, #6F42C1 0%, #5A32A3 100%);
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+        }
+
+        .btn-latency:hover {
+            background: linear-gradient(135deg, #7E55C7 0%, #6842B8 100%);
+            color: white;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table th {
+            background: #F8F9FA;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.5px;
+            color: #6c757d;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .risk-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .risk-LOW_RISK {
+            background: #D4EDDA;
+            color: #155724;
+        }
+
+        .risk-MEDIUM_RISK {
+            background: #FFF3CD;
+            color: #856404;
+        }
+
+        .risk-HIGH_RISK {
+            background: #F8D7DA;
+            color: #721C24;
+        }
+
+        .risk-VERY_HIGH_RISK {
+            background: #721C24;
+            color: white;
+        }
+
+        .score-display {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .score-high {
+            color: #28A745;
+        }
+
+        .score-medium {
+            color: #FFC107;
+        }
+
+        .score-low {
+            color: #DC3545;
+        }
+
+        .latency-result {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .latency-bar {
+            height: 24px;
+            border-radius: 12px;
+            transition: width 0.5s ease-out;
+        }
+
+        .latency-postgres {
+            background: linear-gradient(90deg, #DC3545 0%, #C82333 100%);
+        }
+
+        .latency-valkey {
+            background: linear-gradient(90deg, var(--tanzu-teal) 0%, #00A89D 100%);
+        }
+
+        .refresh-indicator {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--tanzu-teal);
+            box-shadow: 0 0 0 0.2rem rgba(0, 199, 183, 0.25);
+        }
+
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1050;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-bank2 me-2"></i>
+                Global Credit Scoring Engine
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-light text-dark me-3">
+                    <i class="bi bi-cloud-check me-1"></i>
+                    Tanzu Platform
+                </span>
+                <span id="refreshIndicator" class="text-light opacity-75 small">
+                    <i class="bi bi-arrow-clockwise"></i> Auto-refresh: 5s
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+        <!-- Toast for notifications -->
+        <div class="toast-container">
+            <div id="successToast" class="toast" role="alert">
+                <div class="toast-header bg-success text-white">
+                    <i class="bi bi-check-circle me-2"></i>
+                    <strong class="me-auto">Success</strong>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                </div>
+                <div class="toast-body" id="toastMessage">Application submitted!</div>
+            </div>
+        </div>
+
+        <!-- Metrics Row -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-graph-up me-2"></i>Real-Time Metrics</span>
+                        <span class="badge bg-light text-dark" id="lastUpdated">--</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="totalApps">0</div>
+                                    <div class="metric-label">Applications</div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="msgsProcessed">0</div>
+                                    <div class="metric-label">RabbitMQ Events</div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="avgPostgres">0<small>ms</small></div>
+                                    <div class="metric-label">Avg DB Response (Postgres)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value text-success" id="avgValkey">0<small>ms</small></div>
+                                    <div class="metric-label">Avg Valkey</div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="speedupRatio">0<small>x</small></div>
+                                    <div class="metric-label">Speed Boost</div>
+                                </div>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <div class="metric-card">
+                                    <div class="metric-value" id="cacheHits">0</div>
+                                    <div class="metric-label">Cache Hits</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <!-- Submit Application Form -->
+            <div class="col-lg-5 mb-4 mb-lg-0">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <i class="bi bi-file-earmark-plus me-2"></i>Submit Credit Application
+                    </div>
+                    <div class="card-body">
+                        <form id="applicationForm">
+                            <div class="mb-3">
+                                <label for="ssn" class="form-label">Social Security Number</label>
+                                <input type="text" class="form-control" id="ssn" placeholder="XXX-XX-XXXX" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="fullName" class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="fullName" placeholder="John Doe" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="creditLimit" class="form-label">Requested Credit Limit</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">$</span>
+                                    <input type="number" class="form-control" id="creditLimit" placeholder="50000">
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label for="reason" class="form-label">Application Reason</label>
+                                <select class="form-select" id="reason">
+                                    <option value="Home Purchase">Home Purchase</option>
+                                    <option value="Home Renovation">Home Renovation</option>
+                                    <option value="Auto Loan">Auto Loan</option>
+                                    <option value="Debt Consolidation">Debt Consolidation</option>
+                                    <option value="Business">Business</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-tanzu w-100">
+                                <i class="bi bi-send me-2"></i>Submit Application
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Credit Assistant -->
+            <div class="col-lg-7">
+                <div class="card h-100">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-robot me-2"></i>AI Credit Assistant (credit-chat)</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="aiAssistantContainer" class="mb-2">
+                            <div class="mb-3">
+                                <label for="aiQuery" class="form-label">Ask the AI Assistant</label>
+                                <textarea class="form-control" id="aiQuery" rows="2"
+                                    placeholder="e.g., Show me the last 10 credit scores for auto loans..."></textarea>
+                            </div>
+                            <button type="button" class="btn btn-tanzu w-100 mb-3" onclick="submitAiQuery()">
+                                <i class="bi bi-robot me-2"></i>Submit AI Query
+                            </button>
+                            <div id="aiResultArea" class="border rounded p-3 bg-light"
+                                style="min-height: 100px; max-height: 300px; overflow-y: auto;">
+                                <div class="text-center text-muted py-4" id="aiPlaceholder">
+                                    Results will appear here...
+                                </div>
+                                <div id="aiLoader" class="text-center py-4" style="display: none;">
+                                    <div class="spinner-border text-primary" role="status"></div>
+                                    <div class="mt-2 small text-muted">Thinking...</div>
+                                </div>
+                                <div id="aiTableContainer" class="table-responsive"></div>
+                            </div>
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cached Scores Table -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-database me-2"></i>Cached Scores from Valkey</span>
+                        <div>
+                            <button class="btn btn-sm btn-light me-2" onclick="loadCachedScores()">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Fetch Latest Scores
+                            </button>
+                            <span id="cacheRefresh" class="refresh-indicator text-white small">
+                                <span id="scoreCount">0</span> records
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>SSN</th>
+                                        <th>Full Name</th>
+                                        <th>Credit Score</th>
+                                        <th>Risk Level</th>
+
+                                    </tr>
+                                </thead>
+                                <tbody id="scoresTableBody">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                            No cached scores yet. Submit an application to get started.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Event Log -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">
+                        <i class="bi bi-terminal me-2"></i>Live Event Log (RabbitMQ & Processing)
+                    </div>
+                    <div class="card-body p-0">
+                        <div id="eventLog" class="p-3 font-monospace small"
+                            style="height: 150px; overflow-y: auto; background-color: #f8f9fa;">
+                            <div class="text-muted text-center mt-4">Waiting for events...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-muted py-4 mt-4">
+            <small>
+                <i class="bi bi-heart-fill text-danger"></i>
+                Built for VMware Tanzu Experience Day | Demonstrating the Data Hub Pattern
+            </small>
+        </footer>
+    </div> <!-- end container-fluid -->
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Auto-refresh interval (5 seconds)
+        const REFRESH_INTERVAL = 5000;
+
+        // Toast instance
+        let toast;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            toast = new bootstrap.Toast(document.getElementById('successToast'));
+
+            // Initial data load
+            loadAllData();
+
+            // Set up auto-refresh
+            setInterval(loadAllData, REFRESH_INTERVAL);
+
+            // Form submission handler
+            document.getElementById('applicationForm').addEventListener('submit', submitApplication);
+        });
+
+        async function loadAllData() {
+            await Promise.all([
+                loadMetrics(),
+                loadCachedScores()
+            ]);
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+        }
+
+        async function loadMetrics() {
+            try {
+                const response = await fetch('/api/metrics');
+                const data = await response.json();
+
+                document.getElementById('totalApps').textContent = data.totalApplications || 0;
+                // Add the new message processed metric
+                if (document.getElementById('msgsProcessed')) {
+                    document.getElementById('msgsProcessed').textContent = data.messagesProcessed || 0;
+                }
+                document.getElementById('avgPostgres').innerHTML = (data.avgPostgresTimeMs || 0) + '<small>ms</small>';
+                document.getElementById('avgValkey').innerHTML = (data.avgValkeyTimeMs || 0) + '<small>ms</small>';
+                document.getElementById('speedupRatio').innerHTML = (data.speedupRatio || 0) + '<small>x</small>';
+                document.getElementById('cacheHits').textContent = data.cacheHits || 0;
+                if (document.getElementById('cacheHitRate')) {
+                    document.getElementById('cacheHitRate').innerHTML = (data.cacheHitRate || 0) + '<small>%</small>';
+                }
+
+                // Update Event Log
+                const logContainer = document.getElementById('eventLog');
+                if (data.recentEvents && data.recentEvents.length > 0) {
+                    logContainer.innerHTML = data.recentEvents.map(event =>
+                        `<div class="border-bottom py-1 text-truncate">${event}</div>`
+                    ).join('');
+                } else {
+                    logContainer.innerHTML = '<div class="text-muted text-center mt-4">Waiting for events...</div>';
+                }
+
+            } catch (error) {
+                console.error('Error loading metrics:', error);
+            }
+        }
+
+        async function submitAiQuery() {
+            const query = document.getElementById('aiQuery').value;
+            if (!query) return;
+
+            const placeholder = document.getElementById('aiPlaceholder');
+            const loader = document.getElementById('aiLoader');
+            const tableContainer = document.getElementById('aiTableContainer');
+
+            placeholder.style.display = 'none';
+            tableContainer.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch('/api/ai/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt: query })
+                });
+
+                const data = await response.json();
+                loader.style.display = 'none';
+
+                if (response.ok && Array.isArray(data) && data.length > 0) {
+                    let html = '<table class="table table-sm table-striped small"><thead><tr>';
+                    // Assume keys of first object are headers
+                    const headers = Object.keys(data[0]);
+                    headers.forEach(h => html += `<th>${h}</th>`);
+                    html += '</tr></thead><tbody>';
+
+                    data.forEach(row => {
+                        html += '<tr>';
+                        headers.forEach(h => html += `<td>${row[h]}</td>`);
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table>';
+                    tableContainer.innerHTML = html;
+                } else if (response.ok && data.message) {
+                    tableContainer.innerHTML = `<div class="alert alert-info small">${data.message}</div>`;
+                } else {
+                    tableContainer.innerHTML = `<div class="alert alert-info small">No structured results returned.</div>`;
+                }
+            } catch (error) {
+                console.error('AI Query failed:', error);
+                loader.style.display = 'none';
+                tableContainer.innerHTML = `<div class="alert alert-danger small">Error: AI service currently unavailable.</div>`;
+            }
+        }
+
+        async function loadCachedScores() {
+            try {
+                const response = await fetch('/api/scores');
+                const data = await response.json();
+
+                document.getElementById('scoreCount').textContent = data.count || 0;
+
+                const tbody = document.getElementById('scoresTableBody');
+
+                if (!data.scores || data.scores.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                No cached scores yet. Submit an application to get started.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = data.scores.map(score => {
+                    const scoreClass = score.calculatedScore >= 70 ? 'score-high' :
+                        score.calculatedScore >= 50 ? 'score-medium' : 'score-low';
+                    const riskClass = 'risk-' + score.riskLevel;
+                    const maskedSsn = maskSsn(score.ssn);
+                    const formattedDate = score.calculatedAt ? new Date(score.calculatedAt).toLocaleString() : '--';
+
+                    return `
+                        <tr>
+                            <td><code>${maskedSsn}</code></td>
+                            <td>${score.fullName || '--'}</td>
+                            <td><span class="score-display ${scoreClass}">${score.calculatedScore}</span></td>
+                            <td><span class="risk-badge ${riskClass}">${formatRiskLevel(score.riskLevel)}</span></td>
+                            <td><small>${formattedDate}</small></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading cached scores:', error);
+            }
+        }
+
+        function maskSsn(ssn) {
+            if (!ssn) return '***-**-****';
+            if (ssn.length >= 4) {
+                return '***-**-' + ssn.slice(-4);
+            }
+            return ssn;
+        }
+
+        function formatRiskLevel(level) {
+            if (!level) return '--';
+            return level.replace('_', ' ').replace('RISK', '').trim();
+        }
+
+        async function submitApplication(event) {
+            event.preventDefault();
+
+            const application = {
+                ssn: document.getElementById('ssn').value,
+                fullName: document.getElementById('fullName').value,
+                requestedCreditLimit: parseInt(document.getElementById('creditLimit').value) || 0,
+                applicationReason: document.getElementById('reason').value
+            };
+
+            try {
+                const response = await fetch('/api/apply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(application)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('toastMessage').textContent =
+                        `Application for ${application.fullName} submitted successfully!`;
+                    toast.show();
+
+                    // Clear form
+                    document.getElementById('applicationForm').reset();
+
+                    // Refresh data after a short delay
+                    setTimeout(loadAllData, 1500);
+                } else {
+                    alert('Error: ' + (data.message || 'Failed to submit application'));
+                }
+            } catch (error) {
+                console.error('Error submitting application:', error);
+                alert('Error submitting application. Please try again.');
+            }
+        }
+
+
+    </script>
+</body>
+
+</html>
